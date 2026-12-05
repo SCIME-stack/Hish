@@ -19,7 +19,10 @@ Open any `.html` file directly in your browser — no build step, no install.
 | [po-water.html](po-water.html) | Water intake tracker |
 | [finance.html](finance.html) | Finances |
 | [gym.html](gym.html) | Progressive overload gym tracker |
-| [sleep.html](sleep.html) | Bedtime button — sets a phone alarm for 8h of actual sleep, using WHOOP history |
+| [train.html](train.html) | Today's workout plan — next PPL day from your logs, targets from your history, intensity from WHOOP recovery, WHOOP sports in the week view |
+| [sleep.html](sleep.html) | Bedtime button — sets a phone alarm for WHOOP's sleep need (Peak/Perform/Get by), using WHOOP history |
+| [sun.html](sun.html) | Best time and minutes of sun for vitamin D today, from the live UV forecast |
+| [spend.html](spend.html) | Spending log with a daily limit (replaces Finance in the menu) |
 | [topbar.js](topbar.js) | Shared top bar — auto-injected into pages that `<script src="topbar.js">` |
 
 Each app stores its own state in browser `localStorage`. No accounts, no server.

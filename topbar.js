@@ -238,13 +238,21 @@ body.topbar-modal-open {
         <span class="topbar-pill-dot"></span>
         <span class="topbar-pill-label">GYM</span>
       </a>
-      <a href="finance.html" class="topbar-pill" id="topbarFinance" data-page="finance.html" data-name="Finance">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-pill-label">FINANCE</span>
+      <a href="spend.html" class="topbar-pill" id="topbarSpend" data-page="spend.html" data-name="Spending">
+        <span class="topbar-pill-dot" style="background:#FF9F6B"></span>
+        <span class="topbar-pill-label">SPENDING</span>
       </a>
       <a href="whoop.html" class="topbar-pill" id="topbarWhoop" data-page="whoop.html" data-name="Whoop">
         <span class="topbar-pill-dot" style="background:#F2C063"></span>
         <span class="topbar-pill-label">WHOOP</span>
+      </a>
+      <a href="train.html" class="topbar-pill" id="topbarTrain" data-page="train.html" data-name="Train">
+        <span class="topbar-pill-dot" style="background:#6BE3A4"></span>
+        <span class="topbar-pill-label">TRAIN</span>
+      </a>
+      <a href="sun.html" class="topbar-pill" id="topbarSun" data-page="sun.html" data-name="Sun">
+        <span class="topbar-pill-dot" style="background:#FFC857"></span>
+        <span class="topbar-pill-label">SUN</span>
       </a>
       <a href="sleep.html" class="topbar-pill" id="topbarSleep" data-page="sleep.html" data-name="Sleep">
         <span class="topbar-pill-dot" style="background:#8FA8FF"></span>

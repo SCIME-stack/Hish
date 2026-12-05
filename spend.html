@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Spending</title>
+<script src="topbar.js" defer></script>
+<style>
+:root {
+  --text-primary: #FAFAFA;
+  --text-secondary: #B8B6B0;
+  --text-tertiary: #76746E;
+  --accent: #FF9F6B;
+  --good: #6BE3A4;
+  --mid: #F2C063;
+  --low: #FF6B6B;
+  --line: rgba(255,255,255,0.07);
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #050506; color: var(--text-secondary); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; }
+main { max-width: 640px; margin: 0 auto; padding: 18px 16px 60px; }
+h1 { color: var(--text-primary); font-size: 28px; margin: 6px 0 4px; }
+.sub { font-size: 13px; color: var(--text-tertiary); margin-bottom: 18px; }
+.card { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.55; margin-top: 10px; }
+
+/* Today */
+.today { text-align: center; padding: 24px 18px 20px; }
+.left { font-size: 52px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 6px; }
+.left small { font-size: 18px; font-weight: 700; color: var(--text-tertiary); margin-right: 6px; }
+.of { font-size: 13px; color: var(--text-tertiary); margin-top: 2px; }
+.meter { height: 10px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; margin: 16px 0 0; }
+.meter i { display: block; height: 100%; border-radius: 99px; transition: width .3s, background .3s; }
+
+/* Add form */
+.amt { display: flex; align-items: center; gap: 10px; }
+.amt span { font: 700 18px var(--font); color: var(--text-tertiary); }
+.amt input { flex: 1; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; color: var(--text-primary); font: 700 28px var(--mono); padding: 10px 14px; }
+.cats { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.cats button { border: 1px solid rgba(255,255,255,0.12); background: transparent; color: var(--text-secondary); border-radius: 99px; padding: 7px 12px; font: 600 13px var(--font); cursor: pointer; }
+.cats button.on { background: var(--accent); border-color: var(--accent); color: #050506; }
+.note { width: 100%; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: var(--text-primary); font: 14px var(--font); padding: 10px 12px; }
+.add { display: block; width: 100%; margin-top: 12px; padding: 15px; border: none; border-radius: 13px; background: var(--accent); color: #050506; font: 800 16px var(--font); cursor: pointer; }
+.add:active { transform: scale(0.98); }
+
+/* Lists */
+.item { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.item:first-child { border-top: none; }
+.item .what { color: var(--text-primary); }
+.item .what small { display: block; color: var(--text-tertiary); font-size: 12px; margin-top: 2px; }
+.item .amt2 { font: 600 14px var(--mono); color: var(--text-primary); }
+.item button { border: none; background: transparent; color: var(--text-tertiary); font-size: 18px; cursor: pointer; padding: 4px 6px; }
+.empty { font-size: 13px; color: var(--text-tertiary); padding: 6px 0; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.stat { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 10px; }
+.stat b { display: block; font: 700 16px var(--mono); color: var(--text-primary); margin-top: 4px; }
+.days { display: flex; align-items: flex-end; gap: 4px; height: 120px; position: relative; }
+.days .limit { position: absolute; left: 0; right: 0; border-top: 1px dashed rgba(255,255,255,0.3); }
+.days .d { flex: 1; border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+.axis { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--text-tertiary); margin-top: 8px; }
+.catrow { display: grid; grid-template-columns: 90px 1fr 70px; gap: 10px; align-items: center; font-size: 13px; padding: 4px 0; }
+.catrow .bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.catrow .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.catrow b { font: 600 12px var(--mono); color: var(--text-primary); text-align: right; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.row:first-of-type { border-top: none; }
+.row input { width: 110px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 9px; color: var(--text-primary); font: 600 15px var(--mono); padding: 7px 10px; text-align: right; }
+.btn { border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--text-primary); border-radius: 10px; padding: 8px 12px; font: 600 13px var(--font); cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Spending</h1>
+  <div class="sub" id="sub">Log what you spend and stay under your daily limit.</div>
+
+  <div class="card today">
+    <div class="label" id="leftLabel">Left today</div>
+    <div class="left" id="left">—</div>
+    <div class="of" id="of"></div>
+    <div class="meter"><i id="meter"></i></div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:10px">Add spending</div>
+    <div class="amt"><span id="cur1">QAR</span><input id="amount" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+    <div class="cats" id="cats"></div>
+    <input class="note" id="note" placeholder="Note (optional) — e.g. lunch at work" autocomplete="off">
+    <button class="add" id="add" type="button">Add</button>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:6px">Today</div>
+    <div id="todayList"></div>
+  </div>
+
+  <div class="card">
+    <div class="stats" id="stats"></div>
+    <div class="label" style="margin-bottom:10px">Last 14 days</div>
+    <div class="days" id="days"></div>
+    <div class="axis"><span id="axL"></span><span>Today</span></div>
+    <div class="hint">Dashed line is your daily limit. Green = under, red = over.</div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:8px">This month by category</div>
+    <div id="catBreak"></div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:8px">Recent days</div>
+    <div id="history"></div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:6px">Settings</div>
+    <div class="row"><span>Daily limit</span><input id="limit" inputmode="decimal"></div>
+    <div class="row"><span>Currency</span><input id="cur" maxlength="4"></div>
+    <div class="row"><span>Your data</span><button class="btn" id="csv" type="button">Download CSV</button></div>
+    <div class="hint">Spending is saved on this device only, like the other Hish pages.</div>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEY = 'spend:v1';
+  const CATS = ['Food', 'Coffee', 'Groceries', 'Transport', 'Shopping', 'Bills', 'Fun', 'Health', 'Other'];
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+  const data = Object.assign({ limit: 200, currency: 'QAR', entries: [] }, load() || {});
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { alertMsg(); } };
+  function alertMsg() { $('sub').textContent = 'Could not save — storage is blocked in this browser.'; }
+  let cat = 'Food';
+
+  const dk = t => new Date(t).toDateString();
+  const money = n => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const sumDay = k => data.entries.filter(e => dk(e.t) === k).reduce((a, e) => a + e.amt, 0);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render() {
+    const C = data.currency, L = data.limit;
+    $('cur1').textContent = C;
+    $('cats').innerHTML = CATS.map(c => `<button type="button" class="${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+
+    // Today
+    const today = new Date().toDateString(), spent = sumDay(today), left = L - spent;
+    const over = left < 0;
+    $('leftLabel').textContent = over ? 'Over today' : 'Left today';
+    $('left').innerHTML = `<small>${C}</small>${money(Math.abs(left))}`;
+    $('left').style.color = over ? 'var(--low)' : 'var(--text-primary)';
+    $('of').textContent = `Spent ${C} ${money(spent)} of ${C} ${money(L)}`;
+    const pct = L ? spent / L : 0;
+    $('meter').style.width = Math.min(100, pct * 100) + '%';
+    $('meter').style.background = pct > 1 ? 'var(--low)' : pct > 0.8 ? 'var(--mid)' : 'var(--good)';
+
+    const items = data.entries.filter(e => dk(e.t) === today).sort((a, b) => b.t - a.t);
+    $('todayList').innerHTML = items.length ? items.map(e => `<div class="item">
+      <span class="what">${esc(e.cat)}${e.note ? `<small>${esc(e.note)}</small>` : ''}</span>
+      <span class="amt2">${money(e.amt)}</span>
+      <button type="button" data-del="${e.id}" aria-label="Delete">×</button></div>`).join('') : '<div class="empty">Nothing yet today.</div>';
+
+    // Last 14 days chart + stats
+    const days = [];
+    for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push({ d, s: sumDay(d.toDateString()) }); }
+    const max = Math.max(L * 1.25, ...days.map(x => x.s), 1);
+    $('days').innerHTML = `<div class="limit" style="bottom:${L / max * 100}%"></div>` + days.map(x =>
+      `<div class="d" title="${x.d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })}: ${C} ${money(x.s)}" style="height:${Math.max(1.5, x.s / max * 100)}%;background:${x.s > L ? 'var(--low)' : x.s ? 'var(--good)' : 'rgba(255,255,255,0.08)'}"></div>`).join('');
+    $('axL').textContent = days[0].d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+    const now = new Date();
+    const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(now.getDate() - 6);
+    const week = data.entries.filter(e => e.t >= +weekStart).reduce((a, e) => a + e.amt, 0);
+    const monthEntries = data.entries.filter(e => { const d = new Date(e.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+    const month = monthEntries.reduce((a, e) => a + e.amt, 0);
+    let streak = 0;
+    for (let i = 1; i < 365; i++) {   // finished days in a row under the limit (today not counted until it's over)
+      const d = new Date(); d.setDate(d.getDate() - i);
+      if (!data.entries.length || +d < Math.min(...data.entries.map(e => e.t)) - 864e5) break;
+      if (sumDay(d.toDateString()) <= L) streak++; else break;
+    }
+    $('stats').innerHTML = [
+      ['Last 7 days', `${money(week)}`, `avg ${money(week / 7)}/day`],
+      ['This month', `${money(month)}`, `${now.getDate()} days`],
+      ['Streak', `${streak} day${streak === 1 ? '' : 's'}`, 'under limit']
+    ].map(([k, v, s]) => `<div class="stat"><span class="label">${k}</span><b>${v}</b><span class="label" style="letter-spacing:0.04em;text-transform:none">${s}</span></div>`).join('');
+
+    // Categories this month
+    const byCat = {};
+    monthEntries.forEach(e => byCat[e.cat] = (byCat[e.cat] || 0) + e.amt);
+    const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    const top = cats.length ? cats[0][1] : 1;
+    $('catBreak').innerHTML = cats.length ? cats.map(([c, v]) =>
+      `<div class="catrow"><span>${esc(c)}</span><span class="bar"><i style="width:${v / top * 100}%"></i></span><b>${money(v)}</b></div>`).join('') : '<div class="empty">No spending logged this month.</div>';
+
+    // History (previous days)
+    const past = {};
+    data.entries.filter(e => dk(e.t) !== today).forEach(e => (past[dk(e.t)] ||= []).push(e));
+    const keys = Object.keys(past).sort((a, b) => new Date(b) - new Date(a)).slice(0, 10);
+    $('history').innerHTML = keys.length ? keys.map(k => {
+      const tot = past[k].reduce((a, e) => a + e.amt, 0);
+      const lines = past[k].sort((a, b) => a.t - b.t).map(e => `${esc(e.cat)}${e.note ? ' · ' + esc(e.note) : ''} ${money(e.amt)}`).join(' — ');
+      return `<div class="item"><span class="what">${new Date(k).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}<small>${lines}</small></span>
+        <span class="amt2" style="color:${tot > L ? 'var(--low)' : 'var(--good)'}">${money(tot)}</span><span></span></div>`;
+    }).join('') : '<div class="empty">Past days show up here.</div>';
+
+    $('limit').value = L; $('cur').value = C;
+  }
+
+  // Events
+  $('cats').addEventListener('click', e => { if (e.target.dataset.c) { cat = e.target.dataset.c; render(); } });
+  function add() {
+    const amt = parseFloat(($('amount').value || '').replace(',', '.'));
+    if (!(amt > 0)) { $('amount').focus(); return; }
+    data.entries.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), amt, cat, note: $('note').value.trim(), t: Date.now() });
+    save(); $('amount').value = ''; $('note').value = ''; render();
+  }
+  $('add').onclick = add;
+  $('amount').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  $('note').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  $('todayList').addEventListener('click', e => {
+    const id = e.target.dataset.del; if (!id) return;
+    data.entries = data.entries.filter(x => x.id !== id); save(); render();
+  });
+  $('limit').onchange = e => { const v = parseFloat(e.target.value); if (v > 0) { data.limit = v; save(); } render(); };
+  $('cur').onchange = e => { data.currency = (e.target.value.trim() || 'QAR').toUpperCase(); save(); render(); };
+  $('csv').onclick = () => {
+    const rows = [['date', 'time', 'amount', 'currency', 'category', 'note']].concat(data.entries.sort((a, b) => a.t - b.t).map(e => {
+      const d = new Date(e.t);
+      return [d.toISOString().slice(0, 10), d.toTimeString().slice(0, 5), e.amt, data.currency, e.cat, '"' + (e.note || '').replace(/"/g, '""') + '"'];
+    }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = 'hish-spending-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
+  };
+
+  $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + ' — log what you spend, stay under your daily limit.';
+  render();
+})();
+</script>
+</body>
+</html>

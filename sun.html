@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Sun</title>
+<script src="topbar.js" defer></script>
+<style>
+:root {
+  --text-primary: #FAFAFA;
+  --text-secondary: #B8B6B0;
+  --text-tertiary: #76746E;
+  --sun: #FFC857;
+  --good: #6BE3A4;
+  --mid: #F2C063;
+  --low: #FF6B6B;
+  --line: rgba(255,255,255,0.07);
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #050506; color: var(--text-secondary); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; }
+main { max-width: 640px; margin: 0 auto; padding: 18px 16px 60px; }
+h1 { color: var(--text-primary); font-size: 28px; margin: 6px 0 4px; }
+.sub { font-size: 13px; color: var(--text-tertiary); margin-bottom: 18px; line-height: 1.5; }
+.card { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.55; margin-top: 10px; }
+.msg { font-size: 13px; margin-bottom: 14px; color: var(--low); line-height: 1.5; }
+.hero { text-align: center; padding: 26px 18px 22px; }
+.big { font-size: 60px; font-weight: 800; color: var(--text-primary); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin: 6px 0 0; }
+.dur { font-size: 18px; font-weight: 700; color: var(--sun); margin-top: 2px; }
+.note { font-size: 13px; color: var(--text-tertiary); margin-top: 8px; line-height: 1.5; }
+.chart { display: flex; align-items: flex-end; gap: 3px; height: 110px; margin-top: 14px; }
+.bar { flex: 1; border-radius: 4px 4px 0 0; background: rgba(255,255,255,0.08); position: relative; min-height: 2px; }
+.bar.ok { background: rgba(255,200,87,0.55); }
+.bar.best { background: var(--sun); }
+.bar.now::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--text-primary); }
+.axis { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--text-tertiary); margin-top: 10px; }
+.legend { display: flex; gap: 14px; font-size: 12px; margin-top: 10px; flex-wrap: wrap; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); padding: 0 8px 10px 0; }
+td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-family: var(--mono); color: var(--text-primary); white-space: nowrap; }
+td:first-child { font-family: var(--font); color: var(--text-secondary); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.row:first-of-type { border-top: none; }
+select { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 9px; color: var(--text-primary); font: 14px var(--font); padding: 7px 10px; max-width: 60%; }
+.btn { border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--text-primary); border-radius: 10px; padding: 7px 12px; font: 600 13px var(--font); cursor: pointer; }
+details summary { cursor: pointer; color: var(--text-primary); font-weight: 600; font-size: 14px; }
+details ul { padding-left: 18px; line-height: 1.65; font-size: 13px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sun</h1>
+  <div class="sub" id="sub">Best time today to get vitamin D from the sun, using the live UV forecast.</div>
+  <div class="msg" id="msg" hidden></div>
+
+  <div class="card hero">
+    <div class="label" id="heroLabel">Best time today</div>
+    <div class="big" id="best">--:--</div>
+    <div class="dur" id="dur">Loading UV forecast…</div>
+    <div class="note" id="heroNote"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">UV index today, by hour</div>
+    <div class="chart" id="chart"></div>
+    <div class="axis" id="axis"></div>
+    <div class="legend">
+      <span><i style="background:var(--sun)"></i>Best hour</span>
+      <span><i style="background:rgba(255,200,87,0.55)"></i>UV 3+ (vitamin D possible)</span>
+      <span><i style="background:rgba(255,255,255,0.08)"></i>Too little UVB</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:10px">Next 7 days</div>
+    <table><thead><tr><th>Day</th><th>Best time</th><th>Peak UV</th><th>Minutes</th></tr></thead><tbody id="week"></tbody></table>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:6px">Your settings</div>
+    <div class="row"><span>Skin type</span><select id="skin">
+      <option value="1">I · always burns, never tans</option>
+      <option value="2">II · burns easily, tans a little</option>
+      <option value="3">III · sometimes burns, tans</option>
+      <option value="4">IV · rarely burns, tans easily</option>
+      <option value="5">V · very rarely burns (brown)</option>
+      <option value="6">VI · never burns (dark brown)</option>
+    </select></div>
+    <div class="row"><span>Skin showing</span><select id="area">
+      <option value="10">Face, neck &amp; hands (~10%)</option>
+      <option value="18">+ forearms (~18%)</option>
+      <option value="25">T-shirt &amp; shorts (~25%)</option>
+      <option value="40">Shorts, no shirt (~40%)</option>
+    </select></div>
+    <div class="row"><span>Location</span><span><span id="loc">Doha</span> <button class="btn" id="geo" type="button">Use my location</button></span></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>The science behind this</summary>
+      <ul>
+        <li><b>Why midday:</b> skin makes vitamin D only from UVB, which is strongest when the sun is highest. Weighing vitamin D against sunburn, the best time for a short exposure is the middle of the day (Webb &amp; Engelsen, 2006). The best way to get a given dose with the least skin-cancer risk is a non-burning midday exposure, rather than morning or afternoon (Juzeniene et al., 2015).</li>
+        <li><b>The UV 3 threshold:</b> health guidance says a few minutes in the sun is enough when the UV index is 3 or more. Below that there's too little UVB to count on.</li>
+        <li><b>How minutes are worked out:</b> one UV-index point is about 0.42 MED per hour for skin type II. Exposing 6% of skin to 1 MED makes ~600 IU of vitamin D (Deutsches Ärzteblatt, 2010). Hish aims for ~1,000 IU, the standard daily dose Webb &amp; Engelsen used, and scales it by your skin type and how much skin is showing. That stays well under a sunburn dose.</li>
+        <li><b>More time doesn't mean more vitamin D.</b> The skin limits how much it makes per session, so staying out longer only raises burn and skin-damage risk. Go once, then cover up or use sunscreen.</li>
+        <li><b>Safety:</b> glass blocks UVB, so it has to be outdoors. Sunscreen on exposed skin cuts synthesis — put it on after your minutes. In Doha's summer heat the minutes are short (UV 10+), so it's a quick step outside, with water.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const KEY = 'sun:settings', CACHE = 'sun:forecast';
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const settings = Object.assign({ skin: 3, area: 25, lat: 25.29, lon: 51.53, place: 'Doha' }, load(KEY, {}));
+
+  // Minimal erythemal dose (J/m², erythemally weighted) by Fitzpatrick skin type.
+  const MED = { 1: 200, 2: 250, 3: 350, 4: 450, 5: 600, 6: 1000 };
+  const TARGET_IU = 1000;          // standard daily dose (Webb & Engelsen 2006)
+  const IU_PER_MED_PER_PCT = 100;  // 600 IU from 1 MED on 6% of skin (Dtsch Arztebl 2010)
+  const UVI_JM2_PER_H = 90;        // 1 UVI = 0.025 W/m² erythemal = 90 J/m² per hour
+
+  // Minutes at a given UV index to reach the target vitamin D dose.
+  function minutesFor(uvi) {
+    if (!(uvi >= 3)) return null;
+    const medFraction = TARGET_IU / (IU_PER_MED_PER_PCT * settings.area);   // share of one MED needed
+    const dose = Math.min(medFraction, 0.5) * MED[settings.skin];           // never more than half a burn dose
+    return Math.max(2, Math.round(dose / (uvi * UVI_JM2_PER_H) * 60));
+  }
+  const fmt = iso => { const [h, m] = iso.slice(11, 16).split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); };
+  const toMin = iso => +iso.slice(11, 13) * 60 + +iso.slice(14, 16);
+  const fromMin = (date, m) => date + 'T' + String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.round(m % 60)).padStart(2, '0');
+
+  // Best time: solar noon (midpoint of sunrise and sunset), if UV there is 3+.
+  function bestFor(f, dayIdx) {
+    const date = f.daily.time[dayIdx];
+    const noon = (toMin(f.daily.sunrise[dayIdx]) + toMin(f.daily.sunset[dayIdx])) / 2;
+    const hrs = f.hourly.time.map((t, i) => ({ t, uv: f.hourly.uv_index[i], temp: f.hourly.temperature_2m[i] })).filter(h => h.t.startsWith(date));
+    const near = hrs.reduce((a, h) => Math.abs(toMin(h.t) + 30 - noon) < Math.abs(toMin(a.t) + 30 - noon) ? h : a, hrs[0]);
+    const peak = Math.max(...hrs.map(h => h.uv || 0));
+    const okHours = hrs.filter(h => h.uv >= 3);
+    return { date, noon, time: fromMin(date, noon - 10 - (noon % 5)), hrs, near, peak, okHours, mins: minutesFor(near ? near.uv : 0) };
+  }
+
+  function render(f) {
+    const today = bestFor(f, 0);
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    if (!today.mins) {
+      $('best').textContent = '—';
+      $('dur').textContent = 'UV stays below 3 today';
+      $('heroNote').textContent = 'Not enough UVB for vitamin D (cloud, dust or low sun). Skip it today or rely on your supplement.';
+    } else {
+      $('best').textContent = fmt(today.time);
+      $('dur').textContent = `${today.mins} minutes in direct sun`;
+      const temp = today.near && today.near.temp;
+      const passed = nowMin > today.noon + 60;
+      const lastOk = today.okHours[today.okHours.length - 1];
+      $('heroLabel').textContent = passed ? 'Best time today (passed)' : 'Best time today';
+      $('heroNote').innerHTML = `Around solar noon (${fmt(fromMin(today.date, today.noon))}), when UV is ${today.near.uv.toFixed(1)}. ` +
+        `${$('area').selectedOptions[0].text.split(' (')[0]} showing, no sunscreen for those minutes, then cover up.` +
+        (TARGET_IU / (IU_PER_MED_PER_PCT * settings.area) > 0.5 ? ` With this little skin showing you'd reach only ~${Math.round(0.5 * IU_PER_MED_PER_PCT * settings.area)} IU before risking redness — show arms or legs to get the full ~1,000 IU.` : '') +
+        (temp >= 38 ? ` <b style="color:var(--mid)">It'll be ${Math.round(temp)}°C — keep it to the minutes shown and drink water.</b>` : '') +
+        (passed && lastOk ? ` Missed it? Until about ${fmt(fromMin(today.date, toMin(lastOk.t) + 60))} still works, with a few more minutes.` : '');
+    }
+
+    const hrs = today.hrs.filter(h => +h.t.slice(11, 13) >= 6 && +h.t.slice(11, 13) <= 18);
+    const max = Math.max(11, ...hrs.map(h => h.uv || 0));
+    $('chart').innerHTML = hrs.map(h => {
+      const hr = +h.t.slice(11, 13);
+      const cls = ['bar', h === today.near && today.mins ? 'best' : h.uv >= 3 ? 'ok' : '', Math.floor(nowMin / 60) === hr ? 'now' : ''].join(' ');
+      return `<div class="${cls}" style="height:${Math.max(2, (h.uv || 0) / max * 100)}%" title="${fmt(h.t)} · UV ${(h.uv || 0).toFixed(1)}"></div>`;
+    }).join('');
+    $('axis').innerHTML = '<span>6 AM</span><span>9</span><span>12 PM</span><span>3</span><span>6 PM</span>';
+
+    $('week').innerHTML = f.daily.time.map((_, i) => {
+      const b = bestFor(f, i);
+      const d = new Date(b.date + 'T12:00');
+      const label = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+      return `<tr><td>${label}</td><td>${b.mins ? fmt(b.time) : '—'}</td><td>${b.peak.toFixed(1)}</td><td>${b.mins ? b.mins + ' min' : 'UV too low'}</td></tr>`;
+    }).join('');
+  }
+
+  function fetchForecast() {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${settings.lat}&longitude=${settings.lon}` +
+      '&hourly=uv_index,temperature_2m&daily=sunrise,sunset,uv_index_max&timezone=auto&forecast_days=7';
+    fetch(url).then(r => r.json()).then(f => {
+      if (!f.hourly) throw new Error('bad data');
+      save(CACHE, f); $('msg').hidden = true; render(f);
+    }).catch(() => {
+      const c = load(CACHE, null);
+      $('msg').textContent = 'Could not load the UV forecast' + (c ? ' — showing the last saved one.' : '.');
+      $('msg').hidden = false;
+      if (c) render(c);
+    });
+  }
+
+  $('skin').value = settings.skin; $('area').value = settings.area; $('loc').textContent = settings.place;
+  $('skin').onchange = e => { settings.skin = +e.target.value; save(KEY, settings); const c = load(CACHE, null); if (c) render(c); };
+  $('area').onchange = e => { settings.area = +e.target.value; save(KEY, settings); const c = load(CACHE, null); if (c) render(c); };
+  $('geo').onclick = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(p => {
+      settings.lat = Math.round(p.coords.latitude * 100) / 100; settings.lon = Math.round(p.coords.longitude * 100) / 100;
+      settings.place = 'Your location'; save(KEY, settings); $('loc').textContent = settings.place; fetchForecast();
+    }, () => { $('msg').textContent = 'Location not allowed — still using ' + settings.place + '.'; $('msg').hidden = false; });
+  };
+  const c = load(CACHE, null); if (c) render(c);
+  fetchForecast();
+})();
+</script>
+</body>
+</html>

@@ -39,6 +39,7 @@ h1 { color: var(--text-primary); font-size: 28px; margin: 6px 0 4px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 14px; }
 .row:first-of-type { border-top: none; }
 .seg { display: inline-flex; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 3px; }
+.seg { flex-wrap: wrap; justify-content: flex-end; }
 .seg button { border: none; background: transparent; color: var(--text-secondary); font: 600 13px var(--font); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
 .seg button.on { background: #FAFAFA; color: #050506; }
 .step { display: inline-flex; align-items: center; gap: 10px; }
@@ -62,7 +63,7 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
 <body>
 <main>
   <h1>Sleep</h1>
-  <div class="sub">Tap when you get into bed. Hish adds your usual time to fall asleep and time awake in the night (learned from WHOOP), then sets a phone alarm so you get your full sleep.</div>
+  <div class="sub">Tap when you get into bed. Hish takes WHOOP's sleep need, adds your usual time to fall asleep and time awake in the night, then sets a phone alarm so you wake when you've hit your sleep goal.</div>
   <div class="msg" id="msg" hidden></div>
 
   <div class="card hero">
@@ -80,7 +81,9 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
 
   <div class="card">
     <div class="label" style="margin-bottom:6px">Settings</div>
-    <div class="row"><span>Sleep target</span>
+    <div class="row"><span>Sleep goal</span>
+      <span class="seg" id="goal"><button type="button" data-v="peak">Peak</button><button type="button" data-v="perform">Perform</button><button type="button" data-v="getby">Get by</button><button type="button" data-v="fixed">Fixed</button></span></div>
+    <div class="row" id="fixedRow"><span>Fixed target</span>
       <span class="step"><button type="button" id="tMinus">−</button><b id="target"></b><button type="button" id="tPlus">+</button></span></div>
     <div class="row"><span>Phone</span>
       <span class="seg" id="phone"><button type="button" data-v="ios">iPhone</button><button type="button" data-v="android">Android</button></span></div>
@@ -113,7 +116,7 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
     <div class="label" style="margin-bottom:12px">Recent nights</div>
     <table><thead><tr><th>Night</th><th>Bed tap</th><th>WHOOP start</th><th>Asleep</th></tr></thead>
     <tbody id="hist"><tr><td colspan="4">—</td></tr></tbody></table>
-    <div class="hint">"Asleep" is WHOOP's actual sleep for that night. The estimates sharpen as Hish sees more nights where you tapped the button.</div>
+    <div class="hint">"Asleep" is WHOOP's actual sleep for that night, coloured by how close it came to your goal. The estimates sharpen as Hish sees more nights where you tapped the button.</div>
   </div>
 </main>
 <script>
@@ -128,7 +131,8 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
   const DEFAULT_GAP = 10;     // minutes between tapping the button and WHOOP starting the sleep
 
   const isAndroid = /android/i.test(navigator.userAgent);
-  const settings = Object.assign({ target: 480, phone: isAndroid ? 'android' : 'ios', shortcut: 'Hish Alarm' }, load(K.set, {}));
+  const GOALS = { peak: [1, 'Peak (100%)'], perform: [0.85, 'Perform (85%)'], getby: [0.7, 'Get by (70%)'] };
+  const settings = Object.assign({ target: 480, goal: 'peak', phone: isAndroid ? 'android' : 'ios', shortcut: 'Hish Alarm' }, load(K.set, {}));
   let taps = load(K.taps, []);          // [ms timestamps]
   let sleeps = load(K.cache, []);       // from /api/whoop?bedtime=1
   let model = null;
@@ -160,26 +164,42 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
     };
   }
 
+  // Latest WHOOP sleep need (baseline + debt + strain − naps), as the proxy for tonight's need.
+  function latestNeed() { const s = sleeps.find(x => x.needMin); return s ? s.needMin : null; }
+  // The amount of actual sleep the alarm aims for.
+  function goalMin(need) {
+    const g = GOALS[settings.goal];
+    if (!g) return settings.target;
+    const n = need === undefined ? latestNeed() : need;
+    return n ? Math.round(n * g[0]) : settings.target;
+  }
+
   function wakeTime(from) {
-    return new Date(from + (settings.target + model.awake + model.gap) * 60000);
+    return new Date(from + (goalMin() + model.awake + model.gap) * 60000);
   }
 
   function render() {
     buildModel();
     const w = wakeTime(Date.now());
     $('wake').textContent = clock(w);
-    $('wakeNote').textContent = model.nights
-      ? 'That gives you ' + hm(settings.target) + ' actually asleep'
-      : 'Using starter estimates until WHOOP data loads';
-    $('break').innerHTML = `
-      <span>Sleep target</span><span>${hm(settings.target)}</span>
+    const need = latestNeed(), g = GOALS[settings.goal], usingNeed = g && need;
+    $('wakeNote').textContent = !model.nights ? 'Using starter estimates until WHOOP data loads'
+      : usingNeed ? g[1] + ' of WHOOP\'s sleep need: ' + hm(goalMin()) + ' actually asleep'
+      : 'That gives you ' + hm(goalMin()) + ' actually asleep';
+    $('break').innerHTML = (usingNeed ? `
+      <span>WHOOP sleep need</span><span>${hm(need)}</span>
+      <span>${g[1]}</span><span>${hm(goalMin())}</span>` : `
+      <span>Sleep target${g ? ' (no WHOOP need yet)' : ''}</span><span>${hm(goalMin())}</span>`) + `
       <span>Typical time awake in a WHOOP sleep</span><span>+${model.awake}m</span>
       <span>Tap → WHOOP sleep starts</span><span>+${model.gap}m</span>
-      <span class="total">Alarm after tapping</span><span class="total">${hm(settings.target + model.awake + model.gap)}</span>`;
+      <span class="total">Alarm after tapping</span><span class="total">${hm(goalMin() + model.awake + model.gap)}</span>`;
     $('breakHint').textContent =
+      (usingNeed ? 'Sleep need is WHOOP\'s figure from your latest night (baseline + sleep debt + recent strain − naps). WHOOP doesn\'t share tonight\'s exact number until after you sleep, so this is the closest match. ' : '') +
       (model.nights ? `Awake time is your median over the last ${model.nights} nights. ` : 'Connect WHOOP to replace the starter estimates. ') +
       (model.tapNights ? `Tap gap is learned from ${model.tapNights} night${model.tapNights > 1 ? 's' : ''} you used this button.` : 'Tap gap is a starter guess until you\'ve used the button a few nights.');
     $('target').textContent = hm(settings.target);
+    [...$('goal').children].forEach(b => b.classList.toggle('on', b.dataset.v === settings.goal));
+    $('fixedRow').hidden = settings.goal !== 'fixed';
     [...$('phone').children].forEach(b => b.classList.toggle('on', b.dataset.v === settings.phone));
     $('scName').value = settings.shortcut;
     $('scNameEcho').textContent = settings.shortcut;
@@ -190,7 +210,7 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
     const rows = matchTaps().slice(-7).reverse().map(m => {
       const s = m.sleep, tap = new Date(m.tap);
       const fell = s ? new Date(s.start) : null;
-      const diff = s ? s.asleepMin - settings.target : null;
+      const diff = s ? s.asleepMin - goalMin(s.needMin || null) : null;
       const c = diff == null ? '' : Math.abs(diff) <= 15 ? 'var(--good)' : Math.abs(diff) <= 40 ? 'var(--mid)' : 'var(--low)';
       return `<tr><td>${night(tap)}</td><td>${clock(tap)}</td><td>${fell ? clock(fell) : '—'}</td>
         <td style="color:${c}">${s ? hm(s.asleepMin) : 'not scored yet'}</td></tr>`;
@@ -218,6 +238,7 @@ td:first-child { font-family: var(--font); color: var(--text-secondary); }
   // Settings
   $('tMinus').onclick = () => { settings.target = Math.max(240, settings.target - 15); save(K.set, settings); render(); };
   $('tPlus').onclick = () => { settings.target = Math.min(720, settings.target + 15); save(K.set, settings); render(); };
+  $('goal').onclick = e => { if (e.target.dataset.v) { settings.goal = e.target.dataset.v; save(K.set, settings); render(); } };
   $('phone').onclick = e => { if (e.target.dataset.v) { settings.phone = e.target.dataset.v; save(K.set, settings); render(); } };
   $('scName').onchange = e => { settings.shortcut = e.target.value.trim() || 'Hish Alarm'; save(K.set, settings); render(); };
   $('go').onclick = setAlarm;

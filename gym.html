@@ -1819,8 +1819,8 @@ img, video, canvas, svg { max-width: 100%; }
       b.addEventListener('click', () => {
         state.filterDay = b.dataset.day;
         state.currentEx = null;
-        // User has now manually picked a day — stop auto-overriding to today's split.
-        state._userPickedDay = true;
+        // User has manually picked a day — stop auto-overriding for the rest of today.
+        state._userPickedDay = new Date().toDateString();
         saveState(); renderAll();
       });
     });
@@ -1989,9 +1989,48 @@ img, video, canvas, svg { max-width: 100%; }
       });
     });
   }
-  // Compute today's split from state.splitRotation + state.splitAnchor.
-  // Returns the rotation entry name (e.g. "Push" or "Rest") AND the index.
+  // Today's split follows what you actually trained, not the calendar:
+  // if you've logged today, it's that day; otherwise it's the next
+  // training day in the rotation after your last logged session.
+  // Falls back to the calendar rotation when there are no logs yet.
+  // Day type of a session = the day most of its sets belong to.
+  function lastSessionDayName(onlyToday) {
+    const todayKey = new Date().toDateString();
+    const sessions = {};
+    state.exercises.forEach(ex => {
+      (state.logs[ex.id] || []).forEach(l => {
+        const t = new Date(l.date), k = t.toDateString();
+        if (onlyToday ? k !== todayKey : k === todayKey) return;
+        const s = sessions[k] || (sessions[k] = { t: 0, days: {} });
+        s.t = Math.max(s.t, +t);
+        s.days[ex.day] = (s.days[ex.day] || 0) + 1;
+      });
+    });
+    const last = Object.values(sessions).sort((a, b) => b.t - a.t)[0];
+    if (!last) return null;
+    const dayId = Object.entries(last.days).sort((a, b) => b[1] - a[1])[0][0];
+    const d = state.days.find(x => x.id === dayId);
+    return d ? d.name : null;
+  }
   function todaySplit() {
+    try {
+      const rot = state.splitRotation || [];
+      const idxOf = name => rot.findIndex(n => (n || '').toLowerCase() === (name || '').toLowerCase());
+      const doneToday = lastSessionDayName(true);
+      if (doneToday && idxOf(doneToday) >= 0) return { name: rot[idxOf(doneToday)], index: idxOf(doneToday), fromLogs: true };
+      const last = lastSessionDayName(false);
+      const li = idxOf(last);
+      if (li >= 0) {
+        for (let k = 1; k <= rot.length; k++) {
+          const j = (li + k) % rot.length;
+          if (!isRestName(rot[j])) return { name: rot[j], index: j, fromLogs: true };
+        }
+      }
+    } catch (e) {}
+    return calendarSplit();
+  }
+  // Original calendar-based rotation (used until you've logged a session).
+  function calendarSplit() {
     try {
       const rot = state.splitRotation;
       if (!rot || !rot.length) return { name: '—', index: 0 };
@@ -2243,7 +2282,7 @@ img, video, canvas, svg { max-width: 100%; }
   // pre-select that day.
   (function autoSelectTodaySplit() {
     const s = todaySplit();
-    if (!s.name || isRestName(s.name) || state._userPickedDay) return;
+    if (!s.name || isRestName(s.name) || state._userPickedDay === new Date().toDateString()) return;
     const match = state.days.find(d => d.name.toLowerCase() === s.name.toLowerCase());
     if (match) state.filterDay = match.id;
   })();

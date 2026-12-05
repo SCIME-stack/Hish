@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Train</title>
+<script src="topbar.js" defer></script>
+<style>
+:root {
+  --text-primary: #FAFAFA;
+  --text-secondary: #B8B6B0;
+  --text-tertiary: #76746E;
+  --good: #6BE3A4;
+  --mid: #F2C063;
+  --low: #FF6B6B;
+  --rest: #8FA8FF;
+  --line: rgba(255,255,255,0.07);
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #050506; color: var(--text-secondary); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; }
+main { max-width: 680px; margin: 0 auto; padding: 18px 16px 70px; }
+h1 { color: var(--text-primary); font-size: 28px; margin: 6px 0 4px; }
+h2 { color: var(--text-primary); font-size: 22px; margin: 4px 0 2px; letter-spacing: -0.01em; }
+.sub { font-size: 13px; color: var(--text-tertiary); margin-bottom: 18px; line-height: 1.5; }
+.card { background: rgba(255,255,255,0.035); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+.label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-tertiary); }
+.hint { font-size: 12px; color: var(--text-tertiary); line-height: 1.55; margin-top: 10px; }
+.msg { font-size: 13px; margin-bottom: 14px; line-height: 1.5; color: var(--low); }
+
+/* Readiness */
+.ready-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tier { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; margin-top: 6px; }
+.tier-badge { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font: 800 20px var(--font); color: #050506; flex: none; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.stat { background: rgba(255,255,255,0.03); border-radius: 12px; padding: 10px; }
+.stat b { display: block; color: var(--text-primary); font: 700 17px var(--mono); margin-top: 4px; }
+.reasons { margin: 12px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+@media (max-width: 420px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* Session */
+.sess-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: rgba(255,255,255,0.06); border-radius: 10px; padding: 3px; }
+.seg button { border: none; background: transparent; color: var(--text-secondary); font: 600 13px var(--font); padding: 6px 11px; border-radius: 8px; cursor: pointer; }
+.seg button.on { background: #FAFAFA; color: #050506; }
+.ex { border-top: 1px solid var(--line); padding: 14px 0 12px; }
+.ex:first-of-type { border-top: none; }
+.ex-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.ex-name { color: var(--text-primary); font-weight: 700; font-size: 15px; }
+.ex-target { font: 600 13px var(--mono); color: var(--text-primary); white-space: nowrap; }
+.ex-note { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; line-height: 1.45; }
+.ex-note .up { color: var(--good); font-weight: 600; }
+.ex-note .down { color: var(--mid); font-weight: 600; }
+.sets { display: grid; gap: 6px; margin-top: 10px; }
+.set { display: grid; grid-template-columns: 44px 1fr auto 1fr auto 40px; align-items: center; gap: 6px; font-size: 13px; }
+.set .n { color: var(--text-tertiary); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+.set input { width: 100%; min-width: 0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 9px; color: var(--text-primary); font: 600 15px var(--mono); padding: 8px 8px; text-align: center; }
+.set .u { color: var(--text-tertiary); font-size: 12px; }
+.set button { height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--text-primary); font-size: 16px; cursor: pointer; }
+.set.done input { border-color: rgba(107,227,164,0.35); color: var(--good); }
+.set.done button { background: var(--good); border-color: var(--good); color: #050506; font-weight: 800; }
+.set.extra .n { color: var(--mid); }
+.progress { height: 6px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-top: 12px; }
+.progress i { display: block; height: 100%; background: var(--good); width: 0; transition: width .3s; }
+.restcard { text-align: center; padding: 26px 18px; }
+.restcard p { line-height: 1.6; max-width: 440px; margin: 8px auto 0; }
+
+/* Week */
+.day { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.day:first-of-type { border-top: none; }
+.day .d { color: var(--text-tertiary); font-weight: 600; }
+.day .d.today { color: var(--text-primary); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 99px; margin: 0 6px 6px 0; font-size: 12px; font-weight: 600; }
+.chip.gym { background: rgba(143,168,255,0.14); color: #C3D0FF; }
+.chip.sport { background: rgba(107,227,164,0.12); color: #A9F0CA; }
+.chip.restc { background: rgba(255,255,255,0.05); color: var(--text-tertiary); }
+.chip small { font-weight: 500; opacity: 0.8; }
+
+.muscles { display: grid; gap: 8px; margin-top: 6px; }
+.mrow { display: grid; grid-template-columns: 92px 1fr 54px; gap: 10px; align-items: center; font-size: 13px; }
+.mbar { height: 8px; background: rgba(255,255,255,0.06); border-radius: 99px; position: relative; overflow: hidden; }
+.mbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; }
+.mbar .zone { position: absolute; top: 0; bottom: 0; border-left: 1px dashed rgba(255,255,255,0.25); border-right: 1px dashed rgba(255,255,255,0.25); }
+.mrow b { font: 600 12px var(--mono); color: var(--text-primary); text-align: right; }
+
+details summary { cursor: pointer; color: var(--text-primary); font-weight: 600; font-size: 14px; }
+details ul { padding-left: 18px; line-height: 1.65; font-size: 13px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Train</h1>
+  <div class="sub" id="sub">Today's plan, set by your training history and WHOOP recovery.</div>
+  <div class="msg" id="msg" hidden></div>
+
+  <div class="card" id="readyCard">
+    <div class="ready-head">
+      <div>
+        <div class="label">Readiness today</div>
+        <div class="tier" id="tier">Loading WHOOP…</div>
+      </div>
+      <div class="tier-badge" id="badge">…</div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <ul class="reasons" id="reasons"></ul>
+  </div>
+
+  <div class="card" id="sessCard">
+    <div class="sess-head">
+      <div>
+        <div class="label" id="sessLabel">Today's session</div>
+        <h2 id="sessTitle">—</h2>
+        <div class="ex-note" id="sessWhy"></div>
+      </div>
+      <span class="seg" id="daySeg"></span>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <div id="exList"></div>
+    <div class="hint" id="sessHint"></div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:6px">Last 7 days</div>
+    <div id="week"></div>
+    <div class="hint">Gym sessions come from your Gym logs. Runs, football, padel and other activities come from WHOOP automatically.</div>
+  </div>
+
+  <div class="card">
+    <div class="label" style="margin-bottom:10px">Hard sets per muscle, last 7 days</div>
+    <div class="muscles" id="muscles"></div>
+    <div class="hint">Dashed lines mark 10–20 sets a week, the range linked to the most muscle growth. Chest and shoulders are your priority, so the plan aims them toward the top.</div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Why the plan looks like this</summary>
+      <ul>
+        <li><b>Volume:</b> 10+ hard sets per muscle per week builds more muscle than fewer (Schoenfeld, Ogborn &amp; Krieger, 2017). Each session is ~15–18 sets so it fits in about an hour.</li>
+        <li><b>Frequency:</b> hitting a muscle about twice a week beats once (Schoenfeld, Ogborn &amp; Krieger, 2016). Lateral raises appear on Push and Pull days, and face pulls on Pull, so your shoulders get worked twice per rotation.</li>
+        <li><b>Effort:</b> sets taken close to failure, 1–3 reps in reserve, drive growth across a wide rep range (Refalo et al., 2023). Big lifts use 6–10 reps; isolation moves 10–15.</li>
+        <li><b>Rest:</b> 2–3 minutes between sets on the big lifts gives more growth than 1 minute (Schoenfeld et al., 2016).</li>
+        <li><b>Progression:</b> double progression. Add reps until every working set hits the top of the range, then add weight.</li>
+        <li><b>Recovery-guided intensity:</b> adjusting training to morning HRV readiness gives equal or better results than a fixed plan (Kiviniemi et al., 2007). Green days push load, yellow days hold, red days cut volume, very low days become active recovery.</li>
+        <li><b>Your sports count:</b> football, padel and running load your legs, so a hard one in the last day and a half trims leg-day volume.</li>
+      </ul>
+    </details>
+  </div>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const GYM_KEY = 'po_coach_v1';
+  const CACHE = 'train:whoop';
+  const PICK = 'train:pick';
+
+  // ---------- Program (evidence-based PPL, chest + shoulder priority) ----------
+  // sets, rep range, rest, priority (gets a bonus set on green days)
+  const PLAN = {
+    push: [
+      { name: 'ISO lateral bench press',     sets: 3, lo: 6,  hi: 10, rest: '2–3 min', pri: true },
+      { name: 'Smith Machine Incline Press', sets: 3, lo: 6,  hi: 10, rest: '2–3 min', pri: true },
+      { name: 'Overhead press',              sets: 2, lo: 6,  hi: 10, rest: '2–3 min' },
+      { name: 'Lateral raise',               sets: 4, lo: 10, hi: 15, rest: '60–90 s', pri: true },
+      { name: 'Flys Machine',                sets: 3, lo: 10, hi: 15, rest: '60–90 s' },
+      { name: 'Triceps pushdown',            sets: 3, lo: 10, hi: 15, rest: '60–90 s' }
+    ],
+    pull: [
+      { name: 'Lat pulldown',                sets: 3, lo: 6,  hi: 10, rest: '2–3 min', pri: true },
+      { name: 'T Bar row',                   sets: 3, lo: 8,  hi: 12, rest: '2 min' },
+      { name: 'Pulley row',                  sets: 2, lo: 8,  hi: 12, rest: '2 min' },
+      { name: 'Face pulls',                  sets: 3, lo: 12, hi: 15, rest: '60–90 s', pri: true },
+      { name: 'Lateral raise',               sets: 3, lo: 10, hi: 15, rest: '60–90 s', pri: true },
+      { name: 'Bicep curl',                  sets: 3, lo: 8,  hi: 12, rest: '60–90 s' }
+    ],
+    legs: [
+      { name: 'Back squat',                  sets: 3, lo: 6,  hi: 10, rest: '2–3 min', leg: true },
+      { name: 'Romanian deadlift',           sets: 3, lo: 6,  hi: 10, rest: '2–3 min', leg: true },
+      { name: 'Leg Extension',               sets: 2, lo: 8,  hi: 12, rest: '90 s', leg: true },
+      { name: 'Hamstring Raise Laying',      sets: 2, lo: 8,  hi: 12, rest: '90 s', leg: true },
+      { name: 'Calve raise',                 sets: 3, lo: 10, hi: 15, rest: '60 s', leg: true },
+      { name: 'ABS curl rope',               sets: 2, lo: 10, hi: 15, rest: '60 s' }
+    ]
+  };
+  const ORDER = ['push', 'pull', 'legs'];
+  const DAY_NAME = { push: 'Push', pull: 'Pull', legs: 'Legs' };
+  const LEG_SPORT = /run|soccer|football|padel|tennis|squash|basketball|hik|cycl|spin|hiit|sprint|volleyball|badminton|track/i;
+  const GYM_SPORT = /weight|powerlift|functional|strength|bodybuild/i;
+
+  // ---------- Muscle mapping for weekly volume ----------
+  function muscles(name) {
+    const n = name.toLowerCase();
+    if (/squat|leg press|leg ext|lunge/.test(n)) return ['Quads'];
+    if (/deadlift|rdl|hamstring|leg curl/.test(n)) return ['Hamstrings'];
+    if (/calf|calve/.test(n)) return ['Calves'];
+    if (/abs|leg raise|crunch|plank/.test(n)) return ['Core'];
+    if (/dip/.test(n)) return ['Chest', 'Triceps'];
+    if (/tricep|pushdown|skull/.test(n)) return ['Triceps'];
+    if (/rear|face pull/.test(n)) return ['Shoulders'];
+    if (/curl/.test(n)) return ['Biceps'];
+    if (/\brow|pulldown|pull-?up|\bchin|trx pull|\btrap/.test(n)) return ['Back'];
+    if (/shoulder|overhead|lateral raise|ohp/.test(n)) return ['Shoulders'];
+    if (/bench|incline|fly|chest|press/.test(n)) return ['Chest'];
+    return [];
+  }
+  const MUSCLE_ORDER = ['Chest', 'Shoulders', 'Back', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Calves', 'Core'];
+
+  // ---------- Gym data (shared with gym.html) ----------
+  function loadGym() { try { return JSON.parse(localStorage.getItem(GYM_KEY)) || null; } catch (e) { return null; } }
+  function saveGym(s) { try { localStorage.setItem(GYM_KEY, JSON.stringify(s)); } catch (e) { msg('Could not save — storage is blocked in this browser.'); } }
+  let gym = loadGym();
+  const dayKey = d => new Date(d).toDateString();
+  const todayKey = () => new Date().toDateString();
+  const norm = s => (s || '').toLowerCase().replace(/[^a-z]/g, '');
+
+  function dayIdFor(type) {
+    const d = (gym.days || []).find(x => x.name.toLowerCase() === type || x.id === type);
+    return d ? d.id : type;
+  }
+  function typeOfDayId(id) {
+    const d = (gym.days || []).find(x => x.id === id);
+    const n = d ? d.name.toLowerCase() : id;
+    return ORDER.includes(n) ? n : null;
+  }
+  // Find your exercise by name (most-used one if duplicates); create it if missing.
+  function findEx(item, type) {
+    const matches = gym.exercises.filter(e => norm(e.name) === norm(item.name));
+    if (matches.length) return matches.sort((a, b) => (gym.logs[b.id] || []).length - (gym.logs[a.id] || []).length)[0];
+    const ex = { id: 'ex_' + Date.now() + '_' + Math.floor(Math.random() * 1e4), name: item.name, gym: gym.filterGym || 'comm',
+      day: dayIdFor(type), bw: false, startWeight: 0, repMin: item.lo, repMax: item.hi, step: 2.5 };
+    gym.exercises.push(ex); saveGym(gym);
+    return ex;
+  }
+
+  // Sessions: one per calendar day, typed by the day most of its sets belong to.
+  function sessions() {
+    const by = {};
+    (gym ? gym.exercises : []).forEach(ex => (gym.logs[ex.id] || []).forEach(l => {
+      const k = dayKey(l.date);
+      const s = by[k] || (by[k] = { key: k, t: 0, sets: 0, vol: 0, types: {} });
+      s.t = Math.max(s.t, Date.parse(l.date)); s.sets++; s.vol += (l.weight || 0) * (l.reps || 0);
+      s.types[ex.day] = (s.types[ex.day] || 0) + 1;
+    }));
+    return Object.values(by).map(s => {
+      const top = Object.entries(s.types).sort((a, b) => b[1] - a[1])[0];
+      return { ...s, type: top ? typeOfDayId(top[0]) : null };
+    }).sort((a, b) => b.t - a.t);
+  }
+
+  // Next workout = what you did today, else the next in Push → Pull → Legs after your last session.
+  function nextType() {
+    const ss = sessions();
+    const today = ss.find(s => s.key === todayKey());
+    if (today && today.type) return { type: today.type, why: 'You\'ve started this session today.' };
+    const last = ss.find(s => s.key !== todayKey() && s.type);
+    if (!last) return { type: 'push', why: 'No sessions logged yet, so starting with Push.' };
+    const nxt = ORDER[(ORDER.indexOf(last.type) + 1) % ORDER.length];
+    const ago = Math.round((new Date().setHours(0,0,0,0) - new Date(last.t).setHours(0,0,0,0)) / 864e5);
+    return { type: nxt, why: `Last session was ${DAY_NAME[last.type]} ${ago === 1 ? 'yesterday' : ago + ' days ago'}, so ${DAY_NAME[nxt]} is next.` };
+  }
+
+  // ---------- Progression (double progression) ----------
+  function roundTo(w, step) { const s = step > 0 ? step : 2.5; return Math.round(w / s) * s; }
+  function lastSession(ex) {
+    const logs = (gym.logs[ex.id] || []).filter(l => dayKey(l.date) !== todayKey());
+    if (!logs.length) return null;
+    const lastK = dayKey(logs.reduce((a, b) => Date.parse(a.date) > Date.parse(b.date) ? a : b).date);
+    return logs.filter(l => dayKey(l.date) === lastK);
+  }
+  function prescribe(item, ex, tier) {
+    const step = parseFloat(ex.step) || 2.5;
+    const last = lastSession(ex);
+    let w, reps, note;
+    if (ex.bw) {
+      const best = last ? Math.max(...last.map(l => l.reps)) : item.lo;
+      reps = Math.min(best + 1, item.hi + 5); w = 0;
+      note = last ? `Last time best was ${best} reps — aim for ${reps}.` : 'First time — find a hard set.';
+    } else if (!last) {
+      w = parseFloat(ex.startWeight) || 0; reps = item.lo;
+      note = 'No history yet — start here and adjust so the last reps are hard.';
+    } else {
+      const top = Math.max(...last.map(l => l.weight));
+      const atTop = last.filter(l => l.weight === top);
+      const bestReps = Math.max(...atTop.map(l => l.reps));
+      const allTop = atTop.length >= 2 && atTop.every(l => l.reps >= item.hi);
+      const nearTop = bestReps >= item.hi - 1;
+      const txt = `${fmtW(top)} × ${atTop.map(l => l.reps).join(', ')}`;
+      if (tier === 'red') {
+        w = roundTo(top * 0.9, step); reps = item.lo;
+        return { w, reps, note: `Last: ${txt}. <span class="down">Easy day: ${fmtW(w)}</span>, ${item.lo} clean reps, stop well short of failure.` };
+      }
+      if (allTop || (tier === 'green' && nearTop)) {
+        w = top + step; reps = item.lo;
+        note = `Last: ${txt}. <span class="up">Up to ${fmtW(w)}</span> — aim for ${reps}+ reps.`;
+      } else if (bestReps > item.hi) {
+        w = top + step; reps = item.lo;
+        note = `Last: ${txt}. Beat the range — <span class="up">up to ${fmtW(w)}</span>.`;
+      } else if (bestReps < item.lo && atTop.length) {
+        w = roundTo(top * 0.93, step); reps = item.lo;
+        note = `Last: ${txt}, below ${item.lo} reps — <span class="down">drop to ${fmtW(w)}</span> and own the range.`;
+      } else {
+        w = top; reps = Math.min(item.hi, Math.max(item.lo, bestReps + 1));
+        note = `Last: ${txt}. Same weight, aim for ${reps} reps on every set.`;
+      }
+    }
+    return { w, reps, note };
+  }
+  const fmtW = w => (Math.round(w * 10) / 10) + ' kg';
+
+  // ---------- Readiness from WHOOP ----------
+  let whoop = (() => { try { return JSON.parse(localStorage.getItem(CACHE)); } catch (e) { return null; } })();
+  const TIERS = {
+    green:  { label: 'Push it',        color: 'var(--good)', rir: '1 rep in reserve — go near failure', setsMul: 1 },
+    yellow: { label: 'Train steady',   color: 'var(--mid)',  rir: '2 reps in reserve', setsMul: 1 },
+    red:    { label: 'Easy session',   color: 'var(--low)',  rir: '3–4 reps in reserve — nothing grindy', setsMul: 0.6 },
+    rest:   { label: 'Active recovery', color: 'var(--rest)', rir: '', setsMul: 0 }
+  };
+  const DOWN = { green: 'yellow', yellow: 'red', red: 'red', rest: 'rest' };
+
+  function recentSports(hours) {
+    const since = Date.now() - hours * 3600e3;
+    return ((whoop && whoop.workouts) || []).filter(w => !GYM_SPORT.test(w.sport) && Date.parse(w.end || w.start) >= since);
+  }
+  function readiness() {
+    const why = [];
+    if (!whoop || !whoop.recovery) return { tier: 'yellow', why: ['No WHOOP recovery yet today — planning a normal session. Connect WHOOP on the WHOOP page if it isn\'t.'], legCut: 0 };
+    const rec = whoop.recovery.score, sp = whoop.sleep && whoop.sleep.performance;
+    let tier = rec >= 67 ? 'green' : rec >= 34 ? 'yellow' : 'red';
+    why.push(`Recovery ${rec}% (${tier === 'green' ? 'green' : tier === 'yellow' ? 'yellow' : 'red'}).`);
+    if (whoop.recovery.at && dayKey(whoop.recovery.at) !== todayKey()) why.push(`This recovery is from ${new Date(whoop.recovery.at).toLocaleDateString(undefined, { weekday: 'short' })} — today's isn't scored yet (wear the strap overnight).`);
+    if (sp != null && sp < 50) { tier = DOWN[tier]; why.push(`Sleep performance only ${sp}% — one step easier.`); }
+    else if (sp != null && sp < 70 && tier === 'green') { tier = 'yellow'; why.push(`Sleep performance ${sp}% — holding back from a max-effort day.`); }
+    const done = (whoop.cycles || []).filter(c => c.end).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+    if (done && done.strain >= 16) { tier = DOWN[tier]; why.push(`Yesterday's strain was ${done.strain.toFixed(1)} (very high) — one step easier.`); }
+    if (rec < 20) { tier = 'rest'; why.push('Recovery is very low — today is for active recovery, not lifting.'); }
+    const legLoad = recentSports(36).filter(w => LEG_SPORT.test(w.sport));
+    const legStrain = legLoad.reduce((a, w) => a + (w.strain || 0), 0);
+    let legCut = 0;
+    if (legLoad.length && legStrain >= 8) {
+      legCut = legStrain >= 14 ? 2 : 1;
+      why.push(`${legLoad.map(w => w.sport).join(', ')} in the last 36 h (strain ${legStrain.toFixed(1)}) — leg volume trimmed${legCut > 1 ? ' further' : ''}.`);
+    }
+    return { tier, why, legCut };
+  }
+
+  // ---------- Rendering ----------
+  function msg(t) { $('msg').textContent = t; $('msg').hidden = !t; }
+  const hm = m => m == null ? '—' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0');
+
+  function renderReady(r) {
+    const T = TIERS[r.tier];
+    $('tier').textContent = T.label; $('tier').style.color = T.color;
+    $('badge').style.background = T.color;
+    $('badge').textContent = whoop && whoop.recovery ? whoop.recovery.score + '%' : '—';
+    const rec = whoop && whoop.recovery, sl = whoop && whoop.sleep;
+    const done = whoop && (whoop.cycles || []).filter(c => c.end).sort((a, b) => Date.parse(b.start) - Date.parse(a.start))[0];
+    $('stats').innerHTML = [
+      ['HRV', rec ? Math.round(rec.hrv) + ' ms' : '—'],
+      ['Resting HR', rec ? rec.rhr + ' bpm' : '—'],
+      ['Sleep', sl ? (sl.performance != null ? sl.performance + '%' : '—') + ' · ' + hm(sl.asleepMin) : '—'],
+      ['Strain yest.', done ? done.strain.toFixed(1) : '—']
+    ].map(([k, v]) => `<div class="stat"><span class="label">${k}</span><b>${v}</b></div>`).join('');
+    $('reasons').innerHTML = r.why.map(x => `<li>${x}</li>`).join('') + (T.rir ? `<li>Effort today: ${T.rir}.</li>` : '');
+  }
+
+  function renderSession(r) {
+    const nt = nextType();
+    let pick = null; try { const p = JSON.parse(localStorage.getItem(PICK)); if (p && p.day === todayKey()) pick = p.type; } catch (e) {}
+    const type = pick || nt.type;
+    $('daySeg').innerHTML = ORDER.map(t => `<button type="button" data-t="${t}" class="${t === type ? 'on' : ''}">${DAY_NAME[t]}</button>`).join('');
+    $('sessTitle').textContent = DAY_NAME[type] + ' day';
+    $('sessWhy').textContent = pick && pick !== nt.type ? `You switched from ${DAY_NAME[nt.type]}. ${nt.why}` : nt.why;
+
+    if (r.tier === 'rest') {
+      $('exList').innerHTML = `<div class="restcard"><div class="tier" style="color:var(--rest)">No lifting today</div>
+        <p>Your body needs recovery more than load. Do 20–40 minutes of easy movement: a walk, easy bike or a light padel hit, keeping heart rate conversational. Add 10 minutes of mobility for hips and shoulders. ${DAY_NAME[type]} stays next in line for tomorrow.</p></div>`;
+      $('prog').style.width = '0'; $('sessHint').textContent = '';
+      return;
+    }
+
+    const T = TIERS[r.tier];
+    let total = 0, doneCount = 0;
+    $('exList').innerHTML = PLAN[type].map((item, i) => {
+      const ex = findEx(item, type);
+      let sets = Math.max(1, Math.ceil(item.sets * T.setsMul));
+      if (r.tier === 'green' && item.pri) sets += 1;
+      if (item.leg && r.legCut) sets = Math.max(1, sets - r.legCut);
+      const p = prescribe(item, ex, r.tier);
+      let w = p.w;
+      if (r.tier === 'red' && !ex.bw && !lastSession(ex)) w = roundTo(w * 0.9, parseFloat(ex.step) || 2.5);
+      const todays = (gym.logs[ex.id] || []).filter(l => dayKey(l.date) === todayKey()).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+      const rows = Math.max(sets, todays.length);
+      total += sets; doneCount += Math.min(todays.length, sets);
+      const setRows = Array.from({ length: rows }, (_, k) => {
+        const l = todays[k];
+        const cls = 'set' + (l ? ' done' : '') + (k >= sets ? ' extra' : '');
+        return `<div class="${cls}" data-ex="${ex.id}" data-k="${k}">
+          <span class="n">${k >= sets ? 'EXTRA' : 'SET ' + (k + 1)}</span>
+          <input inputmode="decimal" value="${l ? l.weight : (ex.bw ? 0 : w)}" aria-label="Weight" ${ex.bw ? 'disabled' : ''}><span class="u">${ex.bw ? 'BW' : 'kg'}</span>
+          <input inputmode="numeric" value="${l ? l.reps : p.reps}" aria-label="Reps"><span class="u">reps</span>
+          <button type="button" aria-label="${l ? 'Undo set' : 'Log set'}">${l ? '✓' : '○'}</button></div>`;
+      }).join('');
+      const redNote = r.tier === 'red' && !ex.bw && !lastSession(ex) ? ' <span class="down">Easy day: −10% load.</span>' : '';
+      return `<div class="ex">
+        <div class="ex-top"><span class="ex-name">${i + 1}. ${ex.name}</span>
+          <span class="ex-target">${sets} × ${item.lo}–${item.hi}${ex.bw ? '' : ' @ ' + fmtW(w)}</span></div>
+        <div class="ex-note">${p.note}${redNote} Rest ${item.rest}.</div>
+        <div class="sets">${setRows}</div></div>`;
+    }).join('');
+    $('prog').style.width = (total ? Math.round(doneCount / total * 100) : 0) + '%';
+    $('sessLabel').textContent = `Today's session · ${doneCount}/${total} sets`;
+    $('sessHint').textContent = 'Tap ○ to log a set with the numbers shown (change them first if you did something different). Tap ✓ to undo. Sets go straight into your Gym history.';
+  }
+
+  function renderWeek() {
+    const ss = sessions(), out = [];
+    const sports = (whoop && whoop.workouts) || [];
+    const now = new Date();
+    let sportCount = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(now); d.setDate(now.getDate() - i);
+      const k = d.toDateString();
+      const g = ss.find(s => s.key === k);
+      const sp = sports.filter(w => dayKey(w.start) === k && !(g && GYM_SPORT.test(w.sport)));
+      sportCount += sp.filter(w => !GYM_SPORT.test(w.sport)).length;
+      const chips = [];
+      if (g) chips.push(`<span class="chip gym">🏋 ${g.type ? DAY_NAME[g.type] : 'Gym'} <small>${g.sets} sets</small></span>`);
+      sp.forEach(w => {
+        const mins = Math.round((Date.parse(w.end) - Date.parse(w.start)) / 60000);
+        chips.push(`<span class="chip ${GYM_SPORT.test(w.sport) ? 'gym' : 'sport'}">${w.sport} <small>${mins} min · strain ${(w.strain || 0).toFixed(1)}${w.km ? ' · ' + w.km + ' km' : ''}</small></span>`);
+      });
+      if (!chips.length) chips.push('<span class="chip restc">Rest</span>');
+      const label = i === 0 ? 'Today' : i === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+      out.push(`<div class="day"><span class="d ${i === 0 ? 'today' : ''}">${label}</span><div>${chips.join('')}</div></div>`);
+    }
+    $('week').innerHTML = out.join('');
+  }
+
+  function renderMuscles() {
+    const since = Date.now() - 7 * 864e5, count = {};
+    MUSCLE_ORDER.forEach(m => count[m] = 0);
+    gym.exercises.forEach(ex => {
+      const n = (gym.logs[ex.id] || []).filter(l => Date.parse(l.date) >= since).length;
+      if (n) muscles(ex.name).forEach(m => count[m] = (count[m] || 0) + n);
+    });
+    const MAX = 24;
+    $('muscles').innerHTML = MUSCLE_ORDER.map(m => {
+      const n = count[m], c = n >= 10 ? 'var(--good)' : n >= 6 ? 'var(--mid)' : 'var(--low)';
+      return `<div class="mrow"><span>${m}</span><span class="mbar"><span class="zone" style="left:${10 / MAX * 100}%;width:${10 / MAX * 100}%"></span><i style="width:${Math.min(n, MAX) / MAX * 100}%;background:${c}"></i></span><b>${n}</b></div>`;
+    }).join('');
+  }
+
+  function render() {
+    gym = loadGym();
+    if (!gym || !gym.exercises) {
+      $('sessCard').innerHTML = '<div class="restcard"><p>Open the <a href="gym.html" style="color:var(--rest)">Gym page</a> once on this device so your exercises load, then come back.</p></div>';
+      renderReady(readiness()); return;
+    }
+    gym.logs = gym.logs || {};
+    const r = readiness();
+    renderReady(r); renderSession(r); renderWeek(); renderMuscles();
+  }
+
+  // ---------- Events ----------
+  $('daySeg').addEventListener('click', e => {
+    const t = e.target.dataset.t; if (!t) return;
+    try { localStorage.setItem(PICK, JSON.stringify({ day: todayKey(), type: t })); } catch (er) {}
+    render();
+  });
+  $('exList').addEventListener('click', e => {
+    const btn = e.target.closest('.set button'); if (!btn) return;
+    const row = btn.closest('.set'), exId = row.dataset.ex, k = +row.dataset.k;
+    gym = loadGym(); gym.logs = gym.logs || {};
+    const arr = gym.logs[exId] || (gym.logs[exId] = []);
+    const todays = arr.filter(l => dayKey(l.date) === todayKey()).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    if (row.classList.contains('done')) {
+      const l = todays[k]; const i = arr.indexOf(l); if (i >= 0) arr.splice(i, 1);
+      if (!arr.length) delete gym.logs[exId];
+    } else {
+      const [wIn, rIn] = row.querySelectorAll('input');
+      const weight = parseFloat(wIn.value) || 0, reps = parseInt(rIn.value, 10) || 0;
+      if (!reps) return msg('Enter the reps first.');
+      msg('');
+      arr.push({ weight, reps, date: new Date().toISOString() });
+    }
+    saveGym(gym); render();
+  });
+
+  $('sub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + ' — plan set by your training history and WHOOP recovery.';
+  render();
+
+  fetch('/api/whoop?coach=1', { credentials: 'same-origin' })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.connected) { whoop = null; render(); return msg('WHOOP isn\'t connected — readiness and activities need it. Connect on the WHOOP page.'); }
+      if (d.error) return msg('WHOOP: ' + d.error);
+      whoop = d; try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch (e) {}
+      render();
+    })
+    .catch(() => { if (location.protocol === 'file:') msg('WHOOP data only loads on the live site (hish-six.vercel.app).'); });
+})();
+</script>
+</body>
+</html>
